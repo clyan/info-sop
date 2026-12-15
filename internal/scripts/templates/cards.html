@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拆解卡片</title>
+<style>
+:root{
+  --bg:#f5f5f7;--surface:#ffffff;--surface2:#fbfbfd;--text:#1d1d1f;--text2:#6e6e73;--text3:#86868b;
+  --line:rgba(0,0,0,.08);--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+  --accent:#0071e3;--accent-soft:rgba(0,113,227,.1);
+  --up:#248a3d;--up-soft:rgba(36,138,61,.1);--down:#d70015;--down-soft:rgba(215,0,21,.08);--flat:#86868b;--flat-soft:rgba(0,0,0,.05);
+  --radius:20px;--blur:saturate(180%) blur(20px);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#000;--surface:#1c1c1e;--surface2:#2c2c2e;--text:#f5f5f7;--text2:#a1a1a6;--text3:#8e8e93;
+    --line:rgba(255,255,255,.1);--shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.4);
+    --accent:#2997ff;--accent-soft:rgba(41,151,255,.16);
+    --up:#30d158;--up-soft:rgba(48,209,88,.14);--down:#ff453a;--down-soft:rgba(255,69,58,.14);--flat:#8e8e93;--flat-soft:rgba(255,255,255,.08);}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  font-size:15px;line-height:1.47;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum";}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* 吸顶栏 */
+.nav{position:sticky;top:0;z-index:50;background:var(--blur);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  border-bottom:1px solid var(--line);}
+.nav-inner{max-width:1280px;margin:0 auto;padding:14px 32px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:600;letter-spacing:-.01em}
+.brand small{font-weight:400;color:var(--text2);margin-left:10px;font-size:14px}
+.spacer{flex:1}
+
+/* Segmented control */
+.seg{display:inline-flex;background:var(--flat-soft);border-radius:10px;padding:2px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--text);font:inherit;font-size:13px;font-weight:500;
+  padding:6px 14px;border-radius:8px;cursor:pointer;transition:background .2s,box-shadow .2s}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.search{font:inherit;font-size:13px;padding:7px 12px 7px 32px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface) no-repeat 10px center/14px;color:var(--text);width:200px;outline:none;transition:border-color .2s}
+.search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.search-wrap{position:relative}
+.search-wrap::before{content:"";position:absolute;left:11px;top:50%;width:13px;height:13px;border:1.6px solid var(--text3);border-radius:50%;transform:translateY(-60%)}
+.search-wrap::after{content:"";position:absolute;left:20px;top:50%;width:5px;height:1.6px;background:var(--text3);transform:translateY(40%) rotate(45deg)}
+
+/* 头部 */
+.hero{max-width:1280px;margin:0 auto;padding:56px 32px 12px}
+.hero h1{font-size:40px;line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:0 0 10px}
+.hero p{margin:0;color:var(--text2);font-size:17px;max-width:640px}
+.stats{display:flex;gap:28px;margin-top:22px;flex-wrap:wrap}
+.stat b{display:block;font-size:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--text3)}
+
+/* 筛选行 */
+.toolbar{max-width:1280px;margin:0 auto;padding:28px 32px 8px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--text2);font:inherit;font-size:13px;
+  padding:6px 12px;border-radius:999px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.chip:hover{color:var(--text);border-color:rgba(0,0,0,.2)}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:500}
+.select{font:inherit;font-size:13px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.count{margin-left:auto;color:var(--text3);font-size:13px}
+
+/* 区间标题 */
+.period-h{max-width:1280px;margin:0 auto;padding:28px 32px 0;display:flex;align-items:baseline;gap:12px}
+.period-h h2{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0}
+.period-h span{color:var(--text3);font-size:14px}
+
+/* 网格与卡片 */
+.grid{max-width:1280px;margin:0 auto;padding:16px 32px 64px;display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:24px}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;
+  display:flex;flex-direction:column;animation:in .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s}
+.card:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(0,0,0,.04),0 16px 40px rgba(0,0,0,.1)}
+.hero-img{position:relative;width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#d8d8dc,#f0f0f4);overflow:hidden}
+.hero-img img{width:100%;height:100%;object-fit:cover;display:block}
+.rank-badge{position:absolute;top:14px;left:14px;background:var(--blur);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  color:#fff;background-color:rgba(0,0,0,.35);font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;letter-spacing:.01em}
+.body{padding:20px 22px 18px;display:flex;flex-direction:column;gap:14px;flex:1}
+.title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.title-row h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600;
+  padding:4px 10px;border-radius:999px;white-space:nowrap}
+.tag i{font-style:normal;opacity:.75;font-weight:500}
+.conclusion{margin:0;color:var(--text2);font-size:14px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;gap:0;color:var(--text3);font-size:12.5px;flex-wrap:wrap}
+.meta span{display:inline-flex;align-items:center}
+.meta span+span::before{content:"·";margin:0 8px;color:var(--text3)}
+
+/* 指标 */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.metric{background:var(--surface2);border-radius:14px;padding:12px 12px 10px;min-width:0}
+.metric .k{font-size:11.5px;color:var(--text3);font-weight:500;letter-spacing:.01em;margin-bottom:4px}
+.metric .v{font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.metric .d{font-size:12px;margin-top:6px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.metric .d.up{color:var(--up)}.metric .d.down{color:var(--down)}.metric .d.flat{color:var(--flat)}
+.metric .m{font-size:11px;margin-top:2px;color:var(--text3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 折叠 */
+.toggle{border:0;background:transparent;font:inherit;font-size:13px;font-weight:500;color:var(--accent);cursor:pointer;
+  padding:10px 0 0;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;width:100%}
+.toggle::after{content:"";width:8px;height:8px;border-right:1.8px solid var(--accent);border-bottom:1.8px solid var(--accent);
+  transform:rotate(45deg) translateY(-2px);transition:transform .25s;margin-right:4px}
+.toggle.open::after{transform:rotate(225deg) translateY(-1px)}
+.frames{display:none;padding-top:8px}
+.toggle.open+.frames{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--text3);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line);font-size:11.5px}
+td{padding:8px;vertical-align:top;border-bottom:1px solid var(--line);color:var(--text2);line-height:1.45}
+tr:last-child td{border-bottom:0}
+td.t{white-space:nowrap;color:var(--text);font-variant-numeric:tabular-nums;font-weight:500}
+.frame-img{display:block;width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin-top:4px;background:var(--flat-soft)}
+.links{display:flex;gap:18px;font-size:13px;font-weight:500;padding-top:4px;margin-top:auto}
+.empty{max-width:1280px;margin:0 auto;padding:80px 32px;text-align:center;color:var(--text3)}
+@media (max-width:720px){
+  .hero h1{font-size:32px}.hero{padding-top:36px}.toolbar,.grid,.hero,.nav-inner,.period-h{padding-left:20px;padding-right:20px}
+  .grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav"><div class="nav-inner">
+  <div class="brand">拆解卡片<small id="brand-sub"></small></div>
+  <div class="spacer"></div>
+  <div class="seg" id="seg-period"></div>
+  <div class="search-wrap"><input class="search" id="q" type="search" placeholder="搜索素材、视频号、钩子" autocomplete="off"></div>
+</div></nav>
+
+<header class="hero">
+  <h1>大盘爆款拆解</h1>
+  <p>每条卡片对应一条拆解记录。指标绿=优于组中位数，红=劣于（3s快滑反向）。</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="toolbar">
+  <div class="chips" id="chips"></div>
+  <select class="select" id="sort">
+    <option value="rank">按榜单排名</option>
+    <option value="ctr">按 CTR</option>
+    <option value="cvr">按浅层 CVR</option>
+    <option value="complete_3s">按 3s 完播</option>
+    <option value="potential">按复刻潜力</option>
+  </select>
+  <span class="count" id="count"></span>
+</div>
+
+<div id="period-h" class="period-h" hidden><h2 id="period-title"></h2><span id="period-sub"></span></div>
+<div class="grid" id="grid"></div>
+<div class="empty" id="empty" hidden>没有匹配的卡片</div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const HOOKS = DATA.hooks;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (v, d = 2) => v == null ? '—' : Number(v).toFixed(d);
+const ts = (s) => { const c = Math.round(s * 100), m = Math.floor(c / 6000), r = c % 6000, sec = Math.floor(r / 100), cs = r % 100;
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}` + (cs ? `.${String(cs).padStart(2,'0')}` : ''); };
+const dur = (s) => { if (s == null) return '—'; const t = Math.round(s), m = Math.floor(t / 60); return `${m} 分 ${String(t % 60).padStart(2,'0')} 秒`; };
+const periodLabel = (p) => { const [a, b] = p.split('-'); return a === b ? a : `${a} – ${b}`; };
+
+// 状态
+const state = { period: 'all', hook: 'all', sort: 'rank', q: '' };
+const periods = [...new Set(DATA.cards.map(c => c.period))].sort().reverse();
+const cardsByHook = {};
+DATA.cards.forEach(c => { (cardsByHook[c.hook_code] ||= []).push(c); });
+
+// 渲染 segmented（区间）
+const seg = $('#seg-period');
+[['all', '全部'], ...periods.map(p => [p, periodLabel(p)])].forEach(([v, label]) => {
+  const b = document.createElement('button'); b.textContent = label; b.dataset.v = v;
+  b.onclick = () => { state.period = v; sync(); }; seg.appendChild(b);
+});
+
+// 渲染钩子 chips
+const chips = $('#chips');
+[['all', '全部钩子'], ...Object.entries(HOOKS).filter(([k]) => cardsByHook[k]).map(([k, v]) => [k, `${k} ${v}`])]
+  .forEach(([v, label]) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = label; b.dataset.v = v;
+    b.onclick = () => { state.hook = state.hook === v ? 'all' : v; sync(); }; chips.appendChild(b); });
+$('#sort').onchange = (e) => { state.sort = e.target.value; render(); };
+$('#q').oninput = (e) => { state.q = e.target.value.trim().toLowerCase(); render(); };
+
+function delta(v, med, dir) {
+  if (v == null || med == null || med === 0) return ['flat', '—'];
+  const d = v - med;
+  if (Math.abs(d) < 0.05 * Math.abs(med)) return ['flat', '持平'];
+  const good = dir > 0 ? d > 0 : d < 0;
+  return [good ? 'up' : 'down', `${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(2)}`];
+}
+const METRICS = [['ctr','CTR',1],['complete_3s','3s 完播',1],['cvr_shallow','浅层 CVR',1],['swipe_3s','3s 快滑',-1]];
+
+function metricHtml(c, med, [k, label, dir]) {
+  const [cls, d] = delta(c[k], med?.[k], dir);
+  return `<div class="metric"><div class="k">${label}</div><div class="v">${fmt(c[k])}%</div>
+    <div class="d ${cls}">${d}</div><div class="m">组中位 ${fmt(med?.[k])}%</div></div>`;
+}
+
+function cardHtml(c, i) {
+  const firstImg = c.frames.find(f => f.asset)?.asset;
+  const frames = c.frames.length ? `
+    <button class="toggle">前 3 秒逐帧 · ${c.frames.length} 帧</button>
+    <div class="frames"><table><thead><tr><th>时间点</th><th>画面和字幕</th><th>在开头的作用</th></tr></thead><tbody>
+      ${c.frames.map(f => `<tr><td class="t">${ts(f.t_start)}${f.t_end != null ? '–' + ts(f.t_end) : ''}</td>
+        <td>${esc(f.caption)}${f.asset ? `<img class="frame-img" loading="lazy" src="${esc(f.asset)}" alt="">` : ''}</td>
+        <td>${esc(f.role)}</td></tr>`).join('')}
+    </tbody></table></div>` : '';
+  return `<article class="card" style="animation-delay:${Math.min(i, 8) * 40}ms">
+    <div class="hero-img">${firstImg ? `<img loading="lazy" src="${esc(firstImg)}" alt="">` : ''}<span class="rank-badge">#${c.rank}</span></div>
+    <div class="body">
+      <div class="title-row"><h3 title="${esc(c.asset_name)}">${esc(c.asset_name)}</h3>
+        <span class="tag"><i>${c.hook_code}</i>${esc(HOOKS[c.hook_code])} · ${esc(c.hook_carrier)}</span></div>
+      <p class="conclusion">${esc(c.conclusion)}</p>
+      <div class="meta"><span>${esc(c.account)}</span><span>时长 ${dur(c.duration)}</span>
+        <span>产品首现 ${c.product_first_seen != null ? c.product_first_seen.toFixed(1) + 's' : '—'}</span>
+        <span>复刻潜力 ${c.replica_potential}/5</span><span>难度 ${c.production_difficulty}/5</span><span>${esc(c.replica_status)}</span></div>
+      <div class="metrics">${METRICS.map(m => metricHtml(c, c.medians, m)).join('')}</div>
+      ${frames}
+      <div class="links"><a href="${esc(c.links.md)}">拆解稿</a><a href="${esc(c.links.video)}">原视频</a><a href="${esc(c.links.csv)}">区间榜单</a></div>
+    </div></article>`;
+}
+
+function visible() {
+  let list = DATA.cards.filter(c =>
+    (state.period === 'all' || c.period === state.period) &&
+    (state.hook === 'all' || c.hook_code === state.hook) &&
+    (!state.q || [c.asset_name, c.account, c.hook_code, HOOKS[c.hook_code], c.conclusion].join(' ').toLowerCase().includes(state.q)));
+  const key = state.sort;
+  list.sort((a, b) => (key === 'rank' ? a.rank - b.rank : (b[key] ?? -1) - (a[key] ?? -1)) || a.period.localeCompare(b.period));
+  return list;
+}
+
+function sync() {
+  seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === state.period));
+  chips.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === state.hook));
+  render();
+}
+
+function render() {
+  const list = visible();
+  const ph = $('#period-h');
+  if (state.period !== 'all') {
+    ph.hidden = false; $('#period-title').textContent = periodLabel(state.period);
+    const med = DATA.periods.find(p => p.period === state.period);
+    $('#period-sub').textContent = med ? `组中位数按 ${med.group_n} 条防脱洗发水榜单记录计算` : '';
+  } else ph.hidden = true;
+  $('#grid').innerHTML = list.map(cardHtml).join('');
+  $('#empty').hidden = list.length > 0;
+  $('#count').textContent = `${list.length} 条`;
+  $('#grid').querySelectorAll('.toggle').forEach(b => b.onclick = () => b.classList.toggle('open'));
+}
+
+// 头部统计
+const total = DATA.cards.length;
+const distinct = new Set(DATA.cards.map(c => c.preview_key)).size;
+$('#stats').innerHTML = `<div class="stat"><b>${periods.length}</b><span>区间</span></div>
+  <div class="stat"><b>${total}</b><span>拆解记录</span></div>
+  <div class="stat"><b>${distinct}</b><span>去重素材</span></div>
+  <div class="stat"><b>${Object.keys(cardsByHook).length}</b><span>钩子类型</span></div>`;
+$('#brand-sub').textContent = `${periods.length} 个区间 · ${total} 条`;
+sync();
+</script>
+</body>
+</html>

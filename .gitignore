@@ -1,0 +1,23 @@
+# 原视频：可由榜单 CSV 的预览标识 + MD5 重新下载
+internal/media/*
+internal/tmp/*
+
+# Python 虚拟环境（顶层，可由 requirements.txt 重建）与缓存
+.venv/
+__pycache__/
+*.pyc
+
+# SQLite 的 WAL/SHM 侧文件（主文件 creative.db 入库跟踪）
+internal/db/*-wal
+internal/db/*-shm
+internal/db/*-journal
+
+# init.py 生成的空白模板（随时可重新生成）
+internal/templates/
+
+# Excel 备份和打开时的锁文件
+*.backup_*.xlsx
+~$*.xlsx
+
+# 压缩文件
+*.zip
